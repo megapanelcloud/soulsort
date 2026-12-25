@@ -53,7 +53,7 @@ disabled-worlds = []
 # container is filled from it.
 plugin-items = true
 # Plugins whose marked items are ordinary items and are sorted like any other.
-movable-plugins = ["soulcrates", "souleco", "soulharvest", "soulsilk"]
+movable-plugins = ["soulcrates", "souleco", "soulharvest", "soulsilk", "talismans", "ecoitems"]
 # Item types that always stay in their inventory slot, e.g. ["minecraft:compass"].
 items = []
 

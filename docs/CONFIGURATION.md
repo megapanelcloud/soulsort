@@ -61,7 +61,7 @@ moved into a container, and nothing is stacked onto them. In chests and other co
 | Key | Default | Meaning |
 |---|---|---|
 | `plugin-items` | `true` | Items that carry data of a plugin (Bukkit's persistent data) stay |
-| `movable-plugins` | `["soulcrates", "souleco", "soulharvest", "soulsilk"]` | Plugins whose marked items are ordinary items; the name is the part before the `:` of their data keys |
+| `movable-plugins` | `["soulcrates", "souleco", "soulharvest", "soulsilk", "talismans", "ecoitems"]` | Plugins whose marked items are ordinary items; the name is the part before the `:` of their data keys |
 | `items` | `[]` | Item types that always stay, e.g. `["minecraft:compass"]`, for items a plugin knows by name or type only |
 
 If items of a plugin no longer sort, and that plugin does not hold them in place, add it to `movable-plugins`.

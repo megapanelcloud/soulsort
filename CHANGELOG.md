@@ -12,6 +12,9 @@
 - Values of other plugins' placeholders are shown as written, never read as MiniMessage tags.
 - The README no longer asks to unpack the `.soul` file.
 
+When updating: an existing `config.toml` does not get the `[keep]` section by itself. Its defaults apply all the
+same; to change them, add the section yourself.
+
 ## 0.1.0
 
 First version, for Soulshale 0.1.0-beta.39+mc26.4.1.

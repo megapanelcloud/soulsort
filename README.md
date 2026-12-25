@@ -42,6 +42,9 @@ rules, its category files and its hotkeys.
 To update, replace the `.soul` file; the folder `plugins/soulsort/` with your settings stays. If you unpacked
 0.1.0 into that folder, delete `plugin.toml`, `libsoulsort.so` and, unless you changed texts, `lang/` there.
 
+An existing `config.toml` does not get new sections by itself. `[keep]`, new in 0.1.1, applies with its defaults
+all the same; to change them, add the section yourself, see [Configuration](docs/CONFIGURATION.md).
+
 No other plugin is needed.
 
 ## For players

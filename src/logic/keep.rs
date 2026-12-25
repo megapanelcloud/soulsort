@@ -17,7 +17,15 @@ pub struct Keep {
 
 impl Default for Keep {
     fn default() -> Self {
-        let movable = ["soulcrates", "souleco", "soulharvest", "soulsilk"];
+        // `talismans` and `ecoitems` mark older items of those plugins, which hold none in place.
+        let movable = [
+            "soulcrates",
+            "souleco",
+            "soulharvest",
+            "soulsilk",
+            "talismans",
+            "ecoitems",
+        ];
         Keep {
             plugin_items: true,
             movable_plugins: movable.map(String::from).to_vec(),
@@ -67,6 +75,14 @@ mod tests {
             ..keep
         };
         assert!(!off.holds("minecraft:compass", &keys(&["hub:selector"])));
+    }
+
+    #[test]
+    fn old_talismans_and_ecoitems_move() {
+        let keep = Keep::default();
+        for key in ["talismans:talisman", "ecoitems:item"] {
+            assert!(!keep.holds("minecraft:player_head", &keys(&[key])), "{key}");
+        }
     }
 
     #[test]
