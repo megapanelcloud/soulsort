@@ -48,6 +48,7 @@ fn left_click(state: &Arc<State>, ctx: &Ctx<'_>, e: &mut InteractEvent<'_>) -> R
         || !state.prefs(ctx, player)?.on(Feature::LeftClick)
         || access::disabled(state, world)
         || !access::may_sort_closed(state, ctx, player, world, pos)?
+        || !state.cooled_down(player)
     {
         return Ok(());
     }

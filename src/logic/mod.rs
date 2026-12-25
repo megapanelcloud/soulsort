@@ -8,3 +8,4 @@ pub mod key;
 pub mod name;
 pub mod prefs;
 pub mod snbt;
+pub mod throttle;

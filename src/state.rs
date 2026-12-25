@@ -10,15 +10,15 @@ use std::time::{Duration, Instant};
 use soulshale_plugin::{Ctx, Result, Uuid};
 
 use crate::config::Settings;
+use crate::handover;
+use crate::logic::arrange::Which;
 use crate::logic::category::Category;
 use crate::logic::hotkey::Direction;
 use crate::logic::prefs::{Feature, Prefs};
+use crate::logic::throttle::Throttle;
 use crate::messages::{Language, Texts};
 use crate::storage;
 use crate::target::Target;
-
-/// How soon a second click beside a window counts as a double click.
-const DOUBLE_CLICK: Duration = Duration::from_millis(500);
 
 /// The window a player has open, when no plugin made it.
 #[derive(Clone, Debug)]
@@ -48,8 +48,7 @@ pub struct Players {
     pub in_menu: HashSet<u128>,
     /// The entity a player right-clicked last.
     pub clicked: HashMap<u128, Uuid>,
-    sorted_at: HashMap<u128, Instant>,
-    beside: HashMap<u128, (Direction, Instant)>,
+    throttles: HashMap<u128, Throttle>,
     hinted: HashSet<u128>,
 }
 
@@ -162,9 +161,26 @@ impl State {
 
     /// Gives everybody the defaults again, also players who are away.
     pub fn reset_all(&self) -> std::io::Result<()> {
-        let generation = self.generation.fetch_add(1, Ordering::Relaxed) + 1;
+        let generation = self.generation.load(Ordering::Relaxed) + 1;
+        // Saved first: a reset that would be gone after a restart does not happen at all.
+        storage::write_generation(&self.data, generation)?;
+        self.generation.store(generation, Ordering::Relaxed);
         self.players().prefs.values_mut().for_each(|p| *p = None);
-        storage::write_generation(&self.data, generation)
+        Ok(())
+    }
+
+    /// What the next build needs after a development reload.
+    pub fn save(&self) -> Vec<u8> {
+        let players = self.players();
+        handover::encode(&players.languages, &players.windows)
+    }
+
+    /// Takes over what [`State::save`] wrote.
+    pub fn restore(&self, bytes: &[u8]) {
+        let (languages, windows) = handover::decode(bytes);
+        let mut players = self.players();
+        players.languages.extend(languages);
+        players.windows.extend(windows);
     }
 
     pub fn forget(&self, player: Uuid) {
@@ -175,37 +191,37 @@ impl State {
         players.windows.remove(&id);
         players.in_menu.remove(&id);
         players.clicked.remove(&id);
-        players.sorted_at.remove(&id);
-        players.beside.remove(&id);
+        players.throttles.remove(&id);
         players.hinted.remove(&id);
     }
 
-    /// Whether the player may sort by hotkey again; counts this time if so.
-    pub fn cooled_down(&self, player: Uuid) -> bool {
+    /// Runs `ask` on the player's lock, with the time it has to stay closed.
+    fn throttle<T>(
+        &self,
+        player: Uuid,
+        ask: impl FnOnce(&mut Throttle, Instant, Duration) -> T,
+    ) -> T {
         let wait = Duration::from_millis(self.loaded().settings.hotkeys.cooldown);
         let now = Instant::now();
         let mut players = self.players();
-        let soon = players
-            .sorted_at
-            .get(&player.to_u128())
-            .is_some_and(|&at| now.duration_since(at) < wait);
-        if !soon {
-            players.sorted_at.insert(player.to_u128(), now);
-        }
-        !soon
+        let lock = players.throttles.entry(player.to_u128()).or_default();
+        ask(lock, now, wait)
     }
 
-    /// Counts a click beside a window; whether it completes a double click.
-    pub fn double_beside(&self, player: Uuid, direction: Direction) -> bool {
-        let now = Instant::now();
-        let mut players = self.players();
-        match players.beside.remove(&player.to_u128()) {
-            Some((last, at)) if last == direction && now.duration_since(at) < DOUBLE_CLICK => true,
-            _ => {
-                players.beside.insert(player.to_u128(), (direction, now));
-                false
-            }
-        }
+    /// Whether something may sort for the player again; counts this time if so. Every trigger
+    /// asks this one lock.
+    pub fn cooled_down(&self, player: Uuid) -> bool {
+        self.throttle(player, Throttle::take)
+    }
+
+    /// Notes how long sorting or moving for the player took.
+    pub fn worked(&self, player: Uuid, cost: Duration) {
+        self.throttle(player, |lock, now, _| lock.worked(now, cost));
+    }
+
+    /// Counts a click beside a window; what it moves, if anything.
+    pub fn beside(&self, player: Uuid, direction: Direction) -> Option<Which> {
+        self.throttle(player, |lock, now, wait| lock.beside(now, wait, direction))
     }
 
     /// Whether the player was not told yet how to turn sorting on or off; counts as told.

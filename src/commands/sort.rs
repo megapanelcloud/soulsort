@@ -44,10 +44,14 @@ fn reload(p: &SoulSort, inv: &Invocation<'_>) -> Result<()> {
 }
 
 fn reset_all(p: &SoulSort, inv: &Invocation<'_>) -> Result<()> {
-    if let Err(e) = p.0.reset_all() {
-        soulshale_plugin::error!("the reset is not saved: {e}");
+    match p.0.reset_all() {
+        Ok(()) => reply(&p.0, inv, "reset.all", &[]),
+        Err(e) => {
+            soulshale_plugin::error!("the reset is not saved: {e}");
+            let why = e.to_string().replace('<', "\\<");
+            reply(&p.0, inv, "reset.failed", &[("why", &why)])
+        }
     }
-    reply(&p.0, inv, "reset.all", &[])
 }
 
 fn reset_one(p: &SoulSort, inv: &Invocation<'_>) -> Result<()> {

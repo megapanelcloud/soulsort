@@ -18,8 +18,10 @@ hint = true
 [hotkeys]
 # Clicks that sort at once. Players turn each of them on or off in /sort.
 enabled = true
-# Milliseconds between two sorts by hotkey of one player.
+# Milliseconds between two sorts or moves of one player, whatever triggers them (click, closing,
+# opening, /isort). After a slow one it is ten times what that took, if longer.
 cooldown = 200
+# Minecraft clients send a middle click only in creative mode.
 middle-click = true
 shift-click = true
 double-click = true

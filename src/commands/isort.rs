@@ -64,6 +64,9 @@ fn own(p: &SoulSort, inv: &Invocation<'_>, part: Part) -> Result<()> {
     if !access::builds(player)? {
         return reply(&p.0, inv, "error.permission", &[]);
     }
+    if !p.0.cooled_down(player) {
+        return Ok(());
+    }
     sort(p, player, part)
 }
 

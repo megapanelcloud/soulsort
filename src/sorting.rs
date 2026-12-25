@@ -10,23 +10,38 @@ use crate::logic::category::Category;
 use crate::logic::key::{self, Facts, Part};
 use crate::logic::snbt;
 
+/// One stack of a group, what tells it apart quickly and its largest stack size.
+struct Group {
+    stack: ItemStack,
+    kind: Key,
+    name: String,
+    max: u32,
+}
+
 /// The different items met so far: stacks of one group are alike.
 #[derive(Default)]
 struct Groups {
-    /// One stack of each group, its item type and its largest stack size.
-    list: Vec<(ItemStack, Key, u32)>,
+    list: Vec<Group>,
 }
 
 impl Groups {
     fn of(&mut self, stack: &ItemStack) -> Result<(usize, u32)> {
         let kind = stack.kind()?;
-        for (group, (other, other_kind, max)) in self.list.iter().enumerate() {
-            if *other_kind == kind && other.same(stack)? {
-                return Ok((group, *max));
+        // Comparing whole stacks reads all they hold, a full shulker box for example: only
+        // stacks of the same name are compared.
+        let name = component(stack, "minecraft:custom_name")?;
+        for (group, other) in self.list.iter().enumerate() {
+            if other.kind == kind && other.name == name && other.stack.same(stack)? {
+                return Ok((group, other.max));
             }
         }
         let max = snbt::number(&component(stack, "minecraft:max_stack_size")?).unwrap_or(1);
-        self.list.push((stack.try_clone()?, kind, max));
+        self.list.push(Group {
+            stack: stack.try_clone()?,
+            kind,
+            name,
+            max,
+        });
         Ok((self.list.len() - 1, max))
     }
 }
@@ -88,26 +103,20 @@ fn facts(stack: &ItemStack, kind: Key) -> Result<Facts> {
 /// The place of every group in the sorted order. Groups the sorting method holds equal are
 /// ordered by their whole data, so that sorting again changes nothing.
 fn ranks(groups: &Groups, method: &[Part], categories: &[Category]) -> Result<Vec<usize>> {
-    let mut keyed = Vec::with_capacity(groups.list.len());
-    for (group, (stack, kind, _)) in groups.list.iter().enumerate() {
-        let facts = facts(stack, *kind)?;
+    let mut keys = Vec::with_capacity(groups.list.len());
+    for group in &groups.list {
+        let facts = facts(&group.stack, group.kind)?;
+        keys.push((key::key(method, categories, &facts), facts.id));
+    }
+    key::ranks(&keys, |group| {
+        let Group { stack, .. } = groups
+            .list
+            .get(group)
+            .ok_or_else(|| Error::msg("a group without a stack"))?;
         let one = stack.try_clone()?;
         one.set_count(1)?;
-        let order = (
-            key::key(method, categories, &facts),
-            facts.id,
-            one.to_snbt()?,
-        );
-        keyed.push((order, group));
-    }
-    keyed.sort();
-    let mut ranks = vec![0; keyed.len()];
-    for (place, (_, group)) in keyed.iter().enumerate() {
-        if let Some(rank) = ranks.get_mut(*group) {
-            *rank = place;
-        }
-    }
-    Ok(ranks)
+        one.to_snbt()
+    })
 }
 
 /// A new stack for every slot of `after` that differs from the area's.
@@ -201,8 +210,8 @@ pub fn transfer(
     let source = read(ctx, from, 0, &mut groups)?;
     let target = read(ctx, to, 1, &mut groups)?;
     let mut refused = Vec::new();
-    for (_, kind, _) in &groups.list {
-        refused.push(refuse_shulkers && kind.name()?.ends_with("shulker_box"));
+    for group in &groups.list {
+        refused.push(refuse_shulkers && group.kind.name()?.ends_with("shulker_box"));
     }
     let (mut left, mut filled) = (source.cells.clone(), target.cells.clone());
     arrange::transfer(&mut left, &mut filled, which, target.limit, |group| {
@@ -221,8 +230,11 @@ pub fn transfer(
     }
     let back = originals(&source, &take)?;
     let undo = originals(&target, &give)?;
-    // Take first, then give; if giving fails, both sides get their stacks back.
-    store(ctx, source.place, &take)?;
+    // Take first, then give; if either fails, what was changed is put back.
+    if let Err(e) = store(ctx, source.place, &take) {
+        source.place.write(ctx, &back)?;
+        return Err(e);
+    }
     if let Err(e) = store(ctx, target.place, &give) {
         target.place.write(ctx, &undo)?;
         source.place.write(ctx, &back)?;

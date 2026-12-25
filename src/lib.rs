@@ -6,7 +6,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use soulshale_plugin::{Concurrent, ConcurrentPlugin, Error, Load, Result, data_dir};
+use soulshale_plugin::{Concurrent, ConcurrentPlugin, Ctx, Error, Load, Result, data_dir};
 
 use crate::config::Settings;
 use crate::messages::Texts;
@@ -17,6 +17,7 @@ pub mod actions;
 pub mod commands;
 pub mod config;
 pub mod events;
+pub mod handover;
 pub mod holder;
 pub mod logic;
 pub mod menus;
@@ -72,6 +73,20 @@ impl ConcurrentPlugin for SoulSort {
         commands::register(load)?;
         placeholders::register(&state)?;
         Ok(SoulSort(state))
+    }
+
+    fn disable(&self, ctx: &Ctx<'_>) -> Result<()> {
+        // Nobody would guard the menu's icons any more: they would become real items.
+        menus::close_all(&self.0, ctx);
+        Ok(())
+    }
+
+    fn save_state(&self) -> Vec<u8> {
+        self.0.save()
+    }
+
+    fn restore_state(&self, state: &[u8]) {
+        self.0.restore(state);
     }
 }
 

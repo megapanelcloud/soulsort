@@ -78,7 +78,7 @@ fn opened(
     if !sorts_itself(state, ctx, player, target)? {
         return Ok(());
     }
-    if state.loaded().settings.automatic.when.on_open() {
+    if state.loaded().settings.automatic.when.on_open() && state.cooled_down(player) {
         actions::sort_later(state, player, target.place, Note::Quiet)?;
     }
     Ok(())
@@ -130,6 +130,7 @@ fn on_close(state: &Arc<State>, ctx: &Ctx<'_>, e: &mut MenuEvent<'_>) -> Result<
     };
     if state.loaded().settings.automatic.when.on_close()
         && sorts_itself(state, ctx, player, target)?
+        && state.cooled_down(player)
     {
         actions::sort_later(state, player, target.place, Note::Quiet)?;
     }
@@ -143,6 +144,7 @@ fn close_own(state: &Arc<State>, ctx: &Ctx<'_>, player: Uuid) -> Result<()> {
         || !state.prefs(ctx, player)?.on(Feature::Inventory)
         || !access::builds(player)?
         || access::disabled(state, soulshale_plugin::Player::new(player).info()?.world)
+        || !state.cooled_down(player)
     {
         return Ok(());
     }

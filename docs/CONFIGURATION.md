@@ -18,9 +18,15 @@ The inventory is always sorted when it is closed.
 
 ## `[hotkeys]`
 
-`enabled` turns all sorting clicks off at once. `cooldown` is the time in milliseconds between two sorts by
-hotkey of one player. `middle-click`, `shift-click`, `double-click` and `shift-right-click` are what a new
-player starts with.
+`enabled` turns all sorting clicks off at once. `middle-click`, `shift-click`, `double-click` and
+`shift-right-click` are what a new player starts with. A Minecraft client sends middle clicks only in creative
+mode, so Shift-click and double-click are the ways to sort in survival.
+
+`cooldown` is the time in milliseconds between two sorts or moves of one player, whatever triggers them: a
+sorting click, a click beside the window, a left click on a closed container, closing or opening, and `/isort`.
+If the player's last sort or move took long, the lock lasts ten times that long instead, so that one heavy
+container cannot slow the server down. A trigger during the lock does nothing; the second click of a double
+click beside the window still works.
 
 ## `[transfer]` and `[left-click]`
 

@@ -1,8 +1,10 @@
 //! Which blocks and entities are containers to sort. Furnaces, brewing stands, crafters and
 //! every other block with slots of their own jobs are left alone.
 
+use serde::{Deserialize, Serialize};
+
 /// How a container may be sorted.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Kind {
     /// Chests, barrels, shulker boxes: by hotkey and by itself.
     Storage,
@@ -39,6 +41,12 @@ pub fn entity(id: &str) -> Option<Kind> {
     }
 }
 
+/// The entities a window without a block may show, the likeliest first: the one the player
+/// clicked, then the one they sit in, whose inventory opens without a click.
+pub fn candidates<T>(clicked: Option<T>, ridden: Option<T>) -> impl Iterator<Item = T> {
+    clicked.into_iter().chain(ridden)
+}
+
 /// Whether a window of this type can show a container of this kind.
 pub fn shown_in(menu_type: &str, kind: Kind) -> bool {
     match plain(menu_type) {
@@ -69,6 +77,13 @@ pub fn partner(chest_type: &str, facing: &str) -> Option<(i32, i32)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_clicked_container_comes_before_the_ridden_one() {
+        let order: Vec<&str> = candidates(Some("minecart"), Some("boat")).collect();
+        assert_eq!(order, ["minecart", "boat"]);
+        assert_eq!(candidates(None, Some("boat")).next(), Some("boat"));
+    }
 
     #[test]
     fn only_storage_blocks_count() {

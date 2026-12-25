@@ -41,15 +41,16 @@ fn reply(
     key: &str,
     values: &[(&str, &str)],
 ) -> Result<()> {
-    let language = match inv.sender() {
-        Sender::Player(player) => state.language(player),
-        _ => crate::messages::Language::English,
+    let player = match inv.sender() {
+        Sender::Player(player) => Some(player),
+        _ => None,
     };
+    let language = player.map_or_else(Default::default, |p| state.language(p));
     let loaded = state.loaded();
     let line = format!(
         "{}{}",
-        loaded.texts.markup(language, "prefix", &[]),
-        loaded.texts.markup(language, key, values)
+        loaded.texts.markup(player, language, "prefix", &[]),
+        loaded.texts.markup(player, language, key, values)
     );
     inv.reply(&soulshale_plugin::Text::mini(&line))
 }
@@ -96,9 +97,12 @@ fn help(
     let loaded = state.loaded();
     for (command, key, node) in lines {
         if node.is_empty() || permissions::has(player, node) {
-            let text = loaded.texts.markup(language, key, &[]);
+            let text = loaded.texts.markup(Some(player), language, key, &[]);
             let values = [("command", *command), ("text", text.as_str())];
-            inv.reply(&loaded.texts.text(language, "help.line", &values))?;
+            let line = loaded
+                .texts
+                .text(Some(player), language, "help.line", &values);
+            inv.reply(&line)?;
         }
     }
     Ok(())

@@ -79,7 +79,10 @@ pub fn generation(data: &Path) -> u32 {
 }
 
 pub fn write_generation(data: &Path, generation: u32) -> io::Result<()> {
-    fs::write(data.join("generation"), generation.to_string())
+    // Beside it and renamed: a half written counter would bring old settings back.
+    let next = data.join("generation.new");
+    fs::write(&next, generation.to_string())?;
+    fs::rename(next, data.join("generation"))
 }
 
 /// The settings a player has stored, unless they are from before a reset. Call with the context

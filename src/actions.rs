@@ -2,6 +2,7 @@
 //! task on the owner of what it changes.
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use soulshale_plugin::{Ctx, Owner, Player, Result, Uuid, scheduler};
 
@@ -38,7 +39,8 @@ fn feedback(state: &State, ctx: &Ctx<'_>, player: Uuid, moved: bool, note: Note)
         && settings.action_bar
     {
         let key = if moved { key } else { "bar.tidy" };
-        let text = loaded.texts.text(state.language(player), key, &[]);
+        let language = state.language(player);
+        let text = loaded.texts.text(Some(player), language, key, &[]);
         Player::new(player).action_bar(text)?;
     }
     if moved && settings.sound {
@@ -58,8 +60,10 @@ fn feedback(state: &State, ctx: &Ctx<'_>, player: Uuid, moved: bool, note: Note)
 pub fn sort(state: &State, ctx: &Ctx<'_>, player: Uuid, place: Place, note: Note) -> Result<()> {
     let loaded = state.loaded();
     let method = &loaded.settings.method;
-    let moved = sorting::sort(ctx, place, method, &loaded.categories)?;
-    feedback(state, ctx, player, moved, note)
+    let started = Instant::now();
+    let moved = sorting::sort(ctx, place, method, &loaded.categories);
+    state.worked(player, started.elapsed());
+    feedback(state, ctx, player, moved?, note)
 }
 
 /// Sorts with the next tick of the place's owner.
@@ -84,8 +88,7 @@ pub struct Move {
     pub note: &'static str,
 }
 
-/// Moves now; call on the owner of both places.
-pub fn transfer(state: &State, ctx: &Ctx<'_>, player: Uuid, moving: Move) -> Result<()> {
+fn move_and_sort(state: &State, ctx: &Ctx<'_>, moving: Move) -> Result<bool> {
     let moved = sorting::transfer(
         ctx,
         moving.from,
@@ -97,7 +100,15 @@ pub fn transfer(state: &State, ctx: &Ctx<'_>, player: Uuid, moving: Move) -> Res
         let loaded = state.loaded();
         sorting::sort(ctx, place, &loaded.settings.method, &loaded.categories)?;
     }
-    if moved {
+    Ok(moved)
+}
+
+/// Moves now; call on the owner of both places.
+pub fn transfer(state: &State, ctx: &Ctx<'_>, player: Uuid, moving: Move) -> Result<()> {
+    let started = Instant::now();
+    let moved = move_and_sort(state, ctx, moving);
+    state.worked(player, started.elapsed());
+    if moved? {
         feedback(state, ctx, player, true, Note::Told(moving.note))
     } else {
         Ok(())

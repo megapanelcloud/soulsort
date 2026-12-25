@@ -87,6 +87,37 @@ pub fn key(method: &[Part], categories: &[Category], facts: &Facts) -> Vec<Strin
         .collect()
 }
 
+/// The place of every key in the sorted order. Only keys that are equal are ordered by `tie`,
+/// which is asked for them alone, as it is costly.
+pub fn ranks<K: Ord, T: Ord, E>(
+    keys: &[K],
+    mut tie: impl FnMut(usize) -> Result<T, E>,
+) -> Result<Vec<usize>, E> {
+    let mut order: Vec<(&K, usize)> = keys.iter().zip(0..).collect();
+    order.sort();
+    let mut ranks = vec![0; keys.len()];
+    let mut place = 0;
+    for run in order.chunk_by(|a, b| a.0 == b.0) {
+        let mut tied = Vec::with_capacity(run.len());
+        for &(_, index) in run {
+            let by = if run.len() > 1 {
+                Some(tie(index)?)
+            } else {
+                None
+            };
+            tied.push((by, index));
+        }
+        tied.sort();
+        for (_, index) in tied {
+            if let Some(rank) = ranks.get_mut(index) {
+                *rank = place;
+            }
+            place += 1;
+        }
+    }
+    Ok(ranks)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -132,6 +163,17 @@ mod tests {
         let method = parse_method("name").unwrap();
         let of = |f: &Facts| key(&method, &[], f);
         assert!(of(&strong) < of(&weak) && of(&weak) < of(&plain));
+    }
+
+    #[test]
+    fn whole_data_is_only_asked_for_equal_keys() {
+        let mut asked = Vec::new();
+        let ranks = ranks(&["b", "a", "c", "a"], |index| {
+            asked.push(index);
+            Ok::<_, ()>(10 - index)
+        });
+        assert_eq!(ranks, Ok(vec![2, 1, 3, 0]));
+        assert_eq!(asked, [1, 3]);
     }
 
     #[test]

@@ -74,7 +74,7 @@ fn place(
     let top = if own {
         0
     } else {
-        (holder::menu_size(ctx, player)? as usize).saturating_sub(36)
+        hotkey::top_slots(e.menu_type(), holder::menu_size(ctx, player)? as usize)
     };
     let inventory = |first, len| Place::Player { player, first, len };
     Ok(match hotkey::area(own, e.slot(), top) {
@@ -170,8 +170,9 @@ fn beside(state: &Arc<State>, ctx: &Ctx<'_>, e: &mut ClickEvent<'_>) -> Result<(
     {
         return Ok(());
     }
-    let twice = state.double_beside(player, direction);
-    let which = if twice { Which::All } else { Which::Matching };
+    let Some(which) = state.beside(player, direction) else {
+        return Ok(());
+    };
     let moving = plan(ctx, player, direction, which, target.place, target.kind)?;
     let (state, container) = (Arc::clone(state), window.container);
     scheduler::run_on(Owner::of_entity(player), 0, move |ctx| {

@@ -63,7 +63,7 @@ pub fn halves(ctx: &Ctx<'_>, world: WorldHandle, pos: BlockPos) -> Result<Vec<Bl
 fn entity(ctx: &Ctx<'_>, player: Uuid, clicked: Option<Uuid>) -> Result<Vec<Target>> {
     let ridden = ctx.entity(player).vehicle()?;
     let mut found = Vec::new();
-    for uuid in ridden.into_iter().chain(clicked) {
+    for uuid in container::candidates(clicked, ridden) {
         // An entity that is gone by now is no candidate.
         let Ok(kind) = ctx.entity(uuid).kind() else {
             continue;

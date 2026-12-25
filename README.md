@@ -16,8 +16,8 @@ rules, its category files and its hotkeys.
 
 ## What it does
 
-- **One click sorts**: middle-click a slot, or shift-click or double-click an empty one. The click says what to
-  sort: the container, your inventory or your hotbar.
+- **One click sorts**: shift-click or double-click an empty slot. The click says what to sort: the container,
+  your inventory or your hotbar.
 - **By itself, if you like**: each player can have containers sorted when they close them, and their own
   inventory when they close that.
 - **Fill and empty**: click beside an open chest to move everything that fits into it, or out of it.
@@ -47,16 +47,16 @@ Automatic sorting starts turned off, so that nobody's hand-made order is lost. T
 
 | In an open window | What happens |
 |---|---|
-| Middle click on a slot | sorts that part: container, inventory or hotbar |
-| Shift-click or shift-right-click an empty slot | the same |
+| Shift-click or shift-right-click an empty slot | sorts that part: container, inventory or hotbar |
 | Double-click an empty slot | the same |
+| Middle-click an empty slot, **creative mode only** | the same |
 | Left click beside the window | adds to the container what it already holds; twice: everything but the hotbar |
 | Right click beside the window | takes from it what you already carry; twice: everything |
 
 Left-clicking a closed chest, barrel or shulker box sorts it without opening it.
 
 The two clicks beside the window and the left click on a closed chest start turned off; players turn them on in
-`/sort`. In creative mode a middle click on an item copies it, as always; middle-click an empty slot to sort.
+`/sort`. A Minecraft client sends middle clicks only in creative mode, where a middle click on an item copies it.
 
 ## Commands
 
@@ -83,7 +83,7 @@ The two clicks beside the window and the left click on a closed chest start turn
 | `soulsort.use` | everyone | Sorting containers and the settings menu |
 | `soulsort.use.inventory` | everyone | Sorting the own inventory |
 | `soulsort.automatic` | everyone | Automatic sorting |
-| `soulsort.hotkey.middleclick` | everyone | Middle click |
+| `soulsort.hotkey.middleclick` | everyone | Middle click (creative mode) |
 | `soulsort.hotkey.shiftclick` | everyone | Shift click |
 | `soulsort.hotkey.doubleclick` | everyone | Double click |
 | `soulsort.hotkey.shiftrightclick` | everyone | Shift right click |
@@ -97,7 +97,17 @@ The two clicks beside the window and the left click on a closed chest start turn
 
 `plugins/soulsort/config.toml` explains itself; [docs/CONFIGURATION.md](docs/CONFIGURATION.md) has the details,
 also on the category files. Texts are in `plugins/soulsort/lang/` (English and German) and can be changed there;
-players see them in their game's language. Keep a copy: installing an update replaces the folder.
+players see them in their game's language, and they may hold placeholders of other plugins. Keep a copy:
+installing an update replaces the folder.
+
+Sorting and moving cost server time, so each player has one lock for all of their triggers (clicks, closing and
+opening, `/isort`): `hotkeys.cooldown`, 200 ms by default, and ten times as long as their last sort or move
+took if that is more. A trigger during the lock does nothing.
+
+After the plugin is turned off and on again (not after `/sort reload`), players who stayed online read English
+until their client sends its settings again, for example when they rejoin: Soulshale has no way to ask for a
+player's language. A development reload (`soulshale plugin reload soulsort`) keeps languages and open
+containers.
 
 ## Placeholders
 

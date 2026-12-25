@@ -53,6 +53,13 @@ pub enum Area {
     Hotbar,
 }
 
+/// How many container slots a window of `size` slots has above the player's 36.
+pub fn top_slots(menu_type: &str, size: usize) -> usize {
+    // A crafter's result slot comes after the player's inventory.
+    let behind = usize::from(menu_type == "minecraft:crafter_3x3");
+    size.saturating_sub(36 + behind)
+}
+
 /// The area of `slot` in a window with `top` container slots above the player's 36. In the
 /// player's own inventory screen (`own`) the slots 9 to 35 are the storage and 36 to 44 the
 /// hotbar.
@@ -138,6 +145,15 @@ mod tests {
         assert_eq!(area(true, 36, 9), Some(Area::Hotbar));
         assert_eq!(area(true, 45, 9), None);
         assert_eq!(area(true, OUTSIDE, 9), None);
+    }
+
+    #[test]
+    fn the_crafters_result_slot_is_behind_the_inventory() {
+        let top = top_slots("minecraft:crafter_3x3", 46);
+        assert_eq!(top, 9);
+        assert_eq!(area(false, 36, top), Some(Area::Hotbar));
+        assert_eq!(area(false, 45, top), None);
+        assert_eq!(top_slots("minecraft:generic_9x3", 63), 27);
     }
 
     #[test]

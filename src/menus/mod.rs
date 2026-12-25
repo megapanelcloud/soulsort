@@ -23,24 +23,25 @@ const ICONS: [(Feature, u32, &str, &str); 9] = [
     (Feature::Chests, 11, "minecraft:chest", "chests"),
     (Feature::LeftClick, 13, "minecraft:barrel", "left-click"),
     (Feature::Inventory, 15, "minecraft:bundle", "inventory"),
-    (
-        Feature::MiddleClick,
-        28,
-        "minecraft:stone_button",
-        "middle-click",
-    ),
-    (Feature::ShiftClick, 29, "minecraft:feather", "shift-click"),
+    (Feature::ShiftClick, 28, "minecraft:feather", "shift-click"),
     (
         Feature::DoubleClick,
-        30,
+        29,
         "minecraft:repeater",
         "double-click",
     ),
     (
         Feature::ShiftRightClick,
-        31,
+        30,
         "minecraft:comparator",
         "shift-right-click",
+    ),
+    // Last: only the creative mode's client sends it.
+    (
+        Feature::MiddleClick,
+        31,
+        "minecraft:stone_button",
+        "middle-click",
     ),
     (Feature::Fill, 33, "minecraft:hopper", "fill"),
     (Feature::Empty, 34, "minecraft:dropper", "empty"),
@@ -57,7 +58,10 @@ struct Look<'a> {
 impl Look<'_> {
     fn text(&self, key: &str) -> soulshale_plugin::Text {
         // Lore is italic and purple unless told otherwise.
-        let markup = self.loaded.texts.markup(self.language, key, &[]);
+        let markup = self
+            .loaded
+            .texts
+            .markup(Some(self.player), self.language, key, &[]);
         soulshale_plugin::Text::mini(&format!("<!italic>{markup}"))
     }
 
@@ -87,7 +91,7 @@ impl Look<'_> {
         };
         let mut lore: Vec<String> = (1..=3)
             .map(|n| format!("{name}.{n}"))
-            .filter(|k| self.loaded.texts.markup(self.language, k, &[]) != *k)
+            .filter(|k| self.loaded.texts.pattern(self.language, k).is_some())
             .collect();
         lore.push(state.to_owned());
         lore.extend(action.map(str::to_owned));
@@ -130,7 +134,9 @@ pub fn open(state: &State, ctx: &Ctx<'_>, player: Uuid) -> Result<()> {
         player,
         prefs: state.prefs(ctx, player)?,
     };
-    let title = loaded.texts.text(look.language, "menu.title", &[]);
+    let title = loaded
+        .texts
+        .text(Some(player), look.language, "menu.title", &[]);
     let mut menu = Menu::chest(6, title);
     // Later items of a slot replace the border.
     for (slot, item) in look.all()? {
@@ -139,6 +145,16 @@ pub fn open(state: &State, ctx: &Ctx<'_>, player: Uuid) -> Result<()> {
     ctx.player(player).open(&menu)?;
     state.players().in_menu.insert(player.to_u128());
     Ok(())
+}
+
+/// Closes every open settings menu.
+pub fn close_all(state: &State, ctx: &Ctx<'_>) {
+    let open: Vec<u128> = state.players().in_menu.iter().copied().collect();
+    for player in open {
+        if let Err(e) = ctx.player(Uuid::from_u128(player)).close_menu() {
+            soulshale_plugin::warn!("a settings menu stays open: {e}");
+        }
+    }
 }
 
 fn is_ours(state: &State, player: Uuid) -> bool {

@@ -4,14 +4,15 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use soulshale_plugin::{Player, Text, Uuid};
+use serde::{Deserialize, Serialize};
+use soulshale_plugin::{Player, Text, Uuid, services};
 
 const SHIPPED: [(&str, &str); 2] = [
     ("en_us", include_str!("../lang/en_us.json")),
     ("de_de", include_str!("../lang/de_de.json")),
 ];
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Language {
     #[default]
     English,
@@ -77,27 +78,52 @@ impl Texts {
         )
     }
 
-    /// The markup of a text; the key itself when nobody has it.
-    pub fn markup(&self, language: Language, key: &str, values: &[(&str, &str)]) -> String {
+    /// The text as written in `lang/`, when somebody has it.
+    pub fn pattern(&self, language: Language, key: &str) -> Option<&str> {
         let [english, german] = &self.0;
         let own = match language {
             Language::English => english,
             Language::German => german,
         };
-        let pattern = own.get(key).or_else(|| english.get(key));
-        fill(pattern.map_or(key, String::as_str), values)
+        own.get(key)
+            .or_else(|| english.get(key))
+            .map(String::as_str)
     }
 
-    pub fn text(&self, language: Language, key: &str, values: &[(&str, &str)]) -> Text {
-        Text::mini(&self.markup(language, key, values))
+    /// The markup of a text as `player` reads it, other plugins' placeholders filled in; the
+    /// key itself when nobody has the text.
+    pub fn markup(
+        &self,
+        player: Option<Uuid>,
+        language: Language,
+        key: &str,
+        values: &[(&str, &str)],
+    ) -> String {
+        let pattern = self.pattern(language, key).unwrap_or(key);
+        // Resolved before the values go in: a value is never read as a placeholder.
+        let resolved = pattern
+            .contains('%')
+            .then(|| services::resolve_placeholders(player, pattern).ok())
+            .flatten();
+        fill(resolved.as_deref().unwrap_or(pattern), values)
+    }
+
+    pub fn text(
+        &self,
+        player: Option<Uuid>,
+        language: Language,
+        key: &str,
+        values: &[(&str, &str)],
+    ) -> Text {
+        Text::mini(&self.markup(player, language, key, values))
     }
 
     /// Sends a chat message with the plugin's prefix.
     pub fn send(&self, player: Uuid, language: Language, key: &str, values: &[(&str, &str)]) {
         let line = format!(
             "{}{}",
-            self.markup(language, "prefix", &[]),
-            self.markup(language, key, values)
+            self.markup(Some(player), language, "prefix", &[]),
+            self.markup(Some(player), language, key, values)
         );
         if let Err(e) = Player::new(player).send(Text::mini(&line)) {
             soulshale_plugin::debug!("message not sent: {e}");

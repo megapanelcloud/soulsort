@@ -22,6 +22,9 @@ It explains owners and threads, where to look up events and functions, and the r
 - No `unwrap`, `expect` or `panic` outside tests; return errors and log them readably.
 - Never block the server: the only files are the settings and category files, read at start and on
   `/sort reload`, and a counter written when everybody's settings are reset.
+- Everything that sorts or moves asks the player's lock (`State::cooled_down` or `State::beside`) first and
+  reports its duration with `State::worked`.
+- `disable` closes the plugin's menus: an unguarded menu's icons become real items.
 - No credentials in code, no dead code, no copied blocks.
 - Dependencies only when really needed, with a fitting licence and a fixed version; `Cargo.lock` is committed.
   After a change of dependencies or toolchain run `scripts/third-party-licenses.py`.
@@ -39,6 +42,7 @@ It explains owners and threads, where to look up events and functions, and the r
 | `src/sorting.rs`, `src/actions.rs` | Sorting and moving, and what the player sees of it |
 | `src/access.rs` | Who may have a container changed |
 | `src/storage.rs` | Saving and loading |
+| `src/handover.rs` | What a development reload keeps |
 | `src/placeholders.rs` | The placeholders |
 | `categories/` | The default category files |
 
