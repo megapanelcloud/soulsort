@@ -143,7 +143,8 @@ fn still_open(state: &State, player: Uuid, container: Option<u32>) -> bool {
 fn may_change(state: &State, ctx: &Ctx<'_>, player: Uuid, place: Place) -> Result<bool> {
     match place {
         Place::Block { world, pos } => access::may_use(state, ctx, player, world, pos),
-        _ => Ok(true),
+        Place::Entity(entity) => access::may_use_entity(ctx, player, entity),
+        Place::Player { .. } | Place::Ender(_) => Ok(true),
     }
 }
 

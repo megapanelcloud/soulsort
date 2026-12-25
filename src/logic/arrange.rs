@@ -12,6 +12,8 @@ pub struct Stack {
     pub count: u32,
     /// The most one slot takes.
     pub max: u32,
+    /// Another plugin holds it in its slot.
+    pub held: bool,
 }
 
 /// What a slot holds afterwards: `count` items like those of the slot `from` had before
@@ -35,9 +37,38 @@ pub fn cells(side: usize, slots: &[Option<Stack>]) -> Cells {
         .collect()
 }
 
-/// Stacks above their maximum stay where they are: writing them would cut them.
+/// Stacks above their maximum stay where they are: writing them would cut them. So do held
+/// ones.
 fn fixed(cell: Option<&Cell>) -> bool {
-    cell.is_some_and(|c| c.stack.count > c.stack.max || c.stack.count == 0)
+    cell.is_some_and(|c| c.stack.held || c.stack.count > c.stack.max || c.stack.count == 0)
+}
+
+/// Stacks encoding to more bytes than this are only told apart by those bytes.
+const HEAVY: usize = 4096;
+
+/// Whether two stacks of one type are the same item. Equal bytes (count aside) always are.
+/// Small stacks with different bytes may still be (maps have no order), so `compare` asks the
+/// server. It copies both stacks each time, which stalls a tick for shulker boxes full of
+/// books: heavy ones with different bytes count as different, and are then never merged.
+pub fn alike<E>(a: &[u8], b: &[u8], compare: impl FnOnce() -> Result<bool, E>) -> Result<bool, E> {
+    if a == b {
+        return Ok(true);
+    }
+    Ok(a.len() <= HEAVY && b.len() <= HEAVY && compare()?)
+}
+
+/// For each of `groups` groups, the first slot [`sort`] takes a stack of it from;
+/// `usize::MAX` for a group without one.
+pub fn firsts(cells: &Cells, groups: usize) -> Vec<usize> {
+    let mut firsts = vec![usize::MAX; groups];
+    for (slot, cell) in cells.iter().enumerate() {
+        if let Some(cell) = cell.as_ref().filter(|c| !fixed(Some(c)))
+            && let Some(first) = firsts.get_mut(cell.stack.group)
+        {
+            *first = slot.min(*first);
+        }
+    }
+    firsts
 }
 
 /// Sorts an area: equal stacks are merged and put in the order of their groups, `rank[group]`
@@ -169,6 +200,7 @@ mod tests {
                     group,
                     count,
                     max: 64,
+                    held: false,
                 })
             })
             .collect();
@@ -196,6 +228,45 @@ mod tests {
         let after = sort(&before, &[0, 1]);
         assert_eq!(view(&after), [(1, 20), (0, 99), (0, 0)]);
         assert!(conserves(&[&before], &[&after]));
+    }
+
+    #[test]
+    fn only_small_stacks_with_other_bytes_are_compared() {
+        let heavy = vec![1; HEAVY + 1];
+        let mut other = heavy.clone();
+        other[HEAVY] = 2;
+        let never = || -> Result<bool, ()> { panic!("not asked") };
+        assert_eq!(alike(&heavy, &heavy.clone(), never), Ok(true));
+        assert_eq!(alike(&heavy, &other, never), Ok(false));
+        assert_eq!(alike(&[1], &heavy, never), Ok(false));
+        assert_eq!(alike(&[1], &[2], || Ok::<_, ()>(true)), Ok(true));
+        assert_eq!(alike(&[1], &[2], || Ok::<_, ()>(false)), Ok(false));
+    }
+
+    #[test]
+    fn held_stacks_are_neither_moved_nor_filled_up() {
+        let mut before = area(&[(1, 10), (0, 5), (0, 3)]);
+        if let Some(cell) = before[1].as_mut() {
+            cell.stack.held = true;
+        }
+        assert_eq!(view(&sort(&before, &[0, 1])), [(0, 3), (0, 5), (1, 10)]);
+        let (mut source, mut target) = (area(&[(0, 7)]), before.clone());
+        target[2] = None;
+        transfer(&mut source, &mut target, Which::Matching, 64, |_| true);
+        assert_eq!(view(&target), [(1, 10), (0, 5), (0, 7)]);
+    }
+
+    #[test]
+    fn equal_groups_sorted_again_stay_put() {
+        // Groups 0 and 1 are equal to the method; the oversized stack of group 1 lies before
+        // the place group 0 moves to.
+        let tied = |cells: &Cells| {
+            let ranks = crate::logic::key::ranks(&["b", "b", "a"], &firsts(cells, 3));
+            sort(cells, &ranks)
+        };
+        let once = tied(&area(&[(0, 1), (1, 99), (1, 1), (2, 1)]));
+        assert_eq!(view(&once), [(2, 1), (1, 99), (0, 1), (1, 1)]);
+        assert_eq!(view(&tied(&once)), view(&once));
     }
 
     #[test]

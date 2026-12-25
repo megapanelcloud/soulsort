@@ -53,7 +53,8 @@ compare them with each other.
 
 A sort or transfer reads, plans, checks that no item is lost or copied, writes and reads back in one callback
 on the owner of the container. Keep it that way: no write after a delay, none to a window that was not
-checked against the container it shows.
+checked against the container it shows. Stacks `[keep]` names are never moved or stacked onto in a player's
+inventory.
 
 ## Rules
 

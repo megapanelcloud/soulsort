@@ -52,6 +52,18 @@ fn is_shop(ctx: &Ctx<'_>, world: WorldHandle, pos: BlockPos) -> bool {
     })
 }
 
+/// Whether the protections let the player use the chest of a minecart or boat where it is.
+pub fn may_use_entity(ctx: &Ctx<'_>, player: Uuid, entity: Uuid) -> Result<bool> {
+    let at = ctx.entity(entity).location()?;
+    let block = |value: f64| value.floor() as i32;
+    let pos = BlockPos {
+        x: block(at.pos.x),
+        y: block(at.pos.y),
+        z: block(at.pos.z),
+    };
+    services::may(Some(player), Action::Interact, World(at.world), pos)
+}
+
 /// Whether the player may use every half of the container block.
 pub fn may_use(
     state: &State,

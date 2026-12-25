@@ -102,7 +102,8 @@ fn sorts_itself(state: &State, ctx: &Ctx<'_>, player: Uuid, target: Target) -> R
     // A protection may let a player look into a container and not change it.
     match target.place {
         Place::Block { world, pos } => Ok(on && access::may_use(state, ctx, player, world, pos)?),
-        _ => Ok(on),
+        Place::Entity(entity) => Ok(on && access::may_use_entity(ctx, player, entity)?),
+        Place::Player { .. } | Place::Ender(_) => Ok(on),
     }
 }
 

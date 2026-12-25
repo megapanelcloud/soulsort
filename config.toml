@@ -47,6 +47,16 @@ method = "category,itemsFirst,name,color,customName"
 # ["minecraft:the_nether"].
 disabled-worlds = []
 
+[keep]
+# Other plugins may hold items in a player's inventory, a menu compass for example. Such an item,
+# marked with the plugin's own data, stays where it is when the inventory is sorted or a
+# container is filled from it.
+plugin-items = true
+# Plugins whose marked items are ordinary items and are sorted like any other.
+movable-plugins = ["soulcrates", "souleco", "soulharvest", "soulsilk"]
+# Item types that always stay in their inventory slot, e.g. ["minecraft:compass"].
+items = []
+
 [feedback]
 # A short text above the hotbar after a hotkey or a command.
 action-bar = true

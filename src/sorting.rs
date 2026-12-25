@@ -2,19 +2,20 @@
 //! copied, then write what changed.
 
 use soulshale_plugin::abi::block_state;
-use soulshale_plugin::{Ctx, Error, ErrorCode, ItemStack, Key, Result, item_type};
+use soulshale_plugin::{Ctx, Error, ErrorCode, ItemStack, Key, Result, item_type, raw};
 
 use crate::holder::{Place, empty};
 use crate::logic::arrange::{self, Cells, Stack, Which};
 use crate::logic::category::Category;
+use crate::logic::keep::Keep;
 use crate::logic::key::{self, Facts, Part};
 use crate::logic::snbt;
 
-/// One stack of a group, what tells it apart quickly and its largest stack size.
+/// One stack of a group, its encoded form and its largest stack size.
 struct Group {
     stack: ItemStack,
     kind: Key,
-    name: String,
+    wire: Vec<u8>,
     max: u32,
 }
 
@@ -27,11 +28,10 @@ struct Groups {
 impl Groups {
     fn of(&mut self, stack: &ItemStack) -> Result<(usize, u32)> {
         let kind = stack.kind()?;
-        // Comparing whole stacks reads all they hold, a full shulker box for example: only
-        // stacks of the same name are compared.
-        let name = component(stack, "minecraft:custom_name")?;
+        let wire = encoded(stack)?;
         for (group, other) in self.list.iter().enumerate() {
-            if other.kind == kind && other.name == name && other.stack.same(stack)? {
+            if other.kind == kind && arrange::alike(&other.wire, &wire, || other.stack.same(stack))?
+            {
                 return Ok((group, other.max));
             }
         }
@@ -39,11 +39,18 @@ impl Groups {
         self.list.push(Group {
             stack: stack.try_clone()?,
             kind,
-            name,
+            wire,
             max,
         });
         Ok((self.list.len() - 1, max))
     }
+}
+
+/// Everything a stack holds as bytes, its count aside.
+fn encoded(stack: &ItemStack) -> Result<Vec<u8>> {
+    let one = stack.try_clone()?;
+    one.set_count(1)?;
+    raw::items::to_wire(one.handle())
 }
 
 /// The SNBT of a component, empty when the stack has none.
@@ -62,7 +69,30 @@ struct Area {
     limit: u32,
 }
 
-fn read(ctx: &Ctx<'_>, place: Place, side: usize, groups: &mut Groups) -> Result<Area> {
+/// Whether another plugin's claim keeps the stack in its slot.
+fn held(stack: &ItemStack, keep: &Keep) -> Result<bool> {
+    let id = if keep.items.is_empty() {
+        String::new()
+    } else {
+        stack.kind()?.name()?
+    };
+    // Reading the data keys writes out the whole stack: only for stacks that have any.
+    let keys = if keep.plugin_items && !component(stack, "minecraft:custom_data")?.is_empty() {
+        stack.data_keys()?
+    } else {
+        Vec::new()
+    };
+    Ok(keep.holds(&id, &keys))
+}
+
+/// Reads a place. With `keep`, the stacks it names stay in a player's inventory.
+fn read(
+    ctx: &Ctx<'_>,
+    place: Place,
+    side: usize,
+    groups: &mut Groups,
+    keep: &Keep,
+) -> Result<Area> {
     let stacks = place.read(ctx)?;
     let limit = place.limit(ctx)?;
     let mut slots = Vec::with_capacity(stacks.len());
@@ -76,6 +106,7 @@ fn read(ctx: &Ctx<'_>, place: Place, side: usize, groups: &mut Groups) -> Result
             group,
             count: stack.count()?,
             max: max.min(limit),
+            held: matches!(place, Place::Player { .. }) && held(stack, keep)?,
         }));
     }
     Ok(Area {
@@ -100,23 +131,21 @@ fn facts(stack: &ItemStack, kind: Key) -> Result<Facts> {
     })
 }
 
-/// The place of every group in the sorted order. Groups the sorting method holds equal are
-/// ordered by their whole data, so that sorting again changes nothing.
-fn ranks(groups: &Groups, method: &[Part], categories: &[Category]) -> Result<Vec<usize>> {
+/// The place of every group in the sorted order. Groups the sorting method holds equal keep the
+/// order `cells` has them in, so that sorting again changes nothing. Their whole data is not
+/// compared: writing out a shulker box full of books stalls the server.
+fn ranks(
+    groups: &Groups,
+    cells: &Cells,
+    method: &[Part],
+    categories: &[Category],
+) -> Result<Vec<usize>> {
     let mut keys = Vec::with_capacity(groups.list.len());
     for group in &groups.list {
         let facts = facts(&group.stack, group.kind)?;
         keys.push((key::key(method, categories, &facts), facts.id));
     }
-    key::ranks(&keys, |group| {
-        let Group { stack, .. } = groups
-            .list
-            .get(group)
-            .ok_or_else(|| Error::msg("a group without a stack"))?;
-        let one = stack.try_clone()?;
-        one.set_count(1)?;
-        one.to_snbt()
-    })
+    Ok(key::ranks(&keys, &arrange::firsts(cells, keys.len())))
 }
 
 /// A new stack for every slot of `after` that differs from the area's.
@@ -168,19 +197,23 @@ fn store(ctx: &Ctx<'_>, place: Place, slots: &[(usize, ItemStack)]) -> Result<()
             None => false,
         };
         if !kept {
-            return Err(Error::msg(
-                "a slot did not take its stack; the items were put back",
-            ));
+            return Err(Error::msg("a slot did not take its stack"));
         }
     }
     Ok(())
 }
 
 /// Sorts a place; whether anything moved.
-pub fn sort(ctx: &Ctx<'_>, place: Place, method: &[Part], cats: &[Category]) -> Result<bool> {
+pub fn sort(
+    ctx: &Ctx<'_>,
+    place: Place,
+    method: &[Part],
+    cats: &[Category],
+    keep: &Keep,
+) -> Result<bool> {
     let mut groups = Groups::default();
-    let area = read(ctx, place, 0, &mut groups)?;
-    let after = arrange::sort(&area.cells, &ranks(&groups, method, cats)?);
+    let area = read(ctx, place, 0, &mut groups, keep)?;
+    let after = arrange::sort(&area.cells, &ranks(&groups, &area.cells, method, cats)?);
     if !arrange::conserves(&[&area.cells], &[&after]) {
         return Err(Error::msg(
             "sorting would lose or copy items; nothing was changed",
@@ -205,10 +238,11 @@ pub fn transfer(
     to: Place,
     which: Which,
     refuse_shulkers: bool,
+    keep: &Keep,
 ) -> Result<bool> {
     let mut groups = Groups::default();
-    let source = read(ctx, from, 0, &mut groups)?;
-    let target = read(ctx, to, 1, &mut groups)?;
+    let source = read(ctx, from, 0, &mut groups, keep)?;
+    let target = read(ctx, to, 1, &mut groups, keep)?;
     let mut refused = Vec::new();
     for group in &groups.list {
         refused.push(refuse_shulkers && group.kind.name()?.ends_with("shulker_box"));
@@ -236,8 +270,12 @@ pub fn transfer(
         return Err(e);
     }
     if let Err(e) = store(ctx, target.place, &give) {
-        target.place.write(ctx, &undo)?;
-        source.place.write(ctx, &back)?;
+        // Each side on its own: the source gets its stacks back even if the target fails.
+        for (place, old) in [(target.place, &undo), (source.place, &back)] {
+            if let Err(failed) = place.write(ctx, old) {
+                soulshale_plugin::error!("stacks could not be put back into {place:?}: {failed}");
+            }
+        }
         return Err(e);
     }
     Ok(true)

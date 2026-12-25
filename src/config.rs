@@ -2,6 +2,7 @@
 
 use serde::Deserialize;
 
+use crate::logic::keep::Keep;
 use crate::logic::key::{self, Part};
 
 /// The `config.toml` a new server gets.
@@ -86,6 +87,7 @@ pub struct Settings {
     pub transfer: Transfer,
     pub left_click: LeftClick,
     pub sorting: Sorting,
+    pub keep: Keep,
     pub feedback: Feedback,
     /// The parts of `sorting.method`.
     #[serde(skip)]

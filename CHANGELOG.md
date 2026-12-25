@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.1
+
+- A chest full of shulker boxes full of books no longer stalls the server for half a second per sort. Items the
+  sorting method holds equal keep the order they have, instead of being ordered by their whole data.
+- Items another plugin marked with its own data stay where they are in a player's inventory; new `[keep]`
+  settings.
+- Chest minecarts and boats are sorted, filled and emptied only where the protections allow it.
+- `/isort <player>` exists only for those with `soulsort.admin`, so its answer no longer tells who is hidden.
+- A failed move gives the source its items back even when the destination cannot be restored.
+- Values of other plugins' placeholders are shown as written, never read as MiniMessage tags.
+- The README no longer asks to unpack the `.soul` file.
+
 ## 0.1.0
 
 First version, for Soulshale 0.1.0-beta.39+mc26.4.1.

@@ -7,6 +7,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use soulshale_plugin::{Player, Text, Uuid, services};
 
+use crate::logic::template;
+
 const SHIPPED: [(&str, &str); 2] = [
     ("en_us", include_str!("../lang/en_us.json")),
     ("de_de", include_str!("../lang/de_de.json")),
@@ -101,11 +103,10 @@ impl Texts {
     ) -> String {
         let pattern = self.pattern(language, key).unwrap_or(key);
         // Resolved before the values go in: a value is never read as a placeholder.
-        let resolved = pattern
-            .contains('%')
-            .then(|| services::resolve_placeholders(player, pattern).ok())
-            .flatten();
-        fill(resolved.as_deref().unwrap_or(pattern), values)
+        let resolved = template::resolve(pattern, |written| {
+            services::resolve_placeholders(player, written).ok()
+        });
+        fill(&resolved, values)
     }
 
     pub fn text(

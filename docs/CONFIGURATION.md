@@ -35,7 +35,8 @@ click beside the window still works.
 
 ## `[sorting]`
 
-`method` is a list of parts; items are compared by the first part, equal ones by the next.
+`method` is a list of parts; items are compared by the first part, equal ones by the next. Items that are equal
+in all of them, but not the same, keep the order the container has them in, so sorting again changes nothing.
 
 | Part | Sorts by |
 |---|---|
@@ -50,6 +51,20 @@ click beside the window still works.
 
 `disabled-worlds` lists worlds, by name or dimension, without automatic and left-click sorting. Hotkeys and
 commands still work there.
+
+## `[keep]`
+
+Other plugins may hold items in a player's inventory, a menu compass for example. SoulSort writes slots
+directly, so such a plugin is not asked. These items therefore stay in their slot: they are not sorted, not
+moved into a container, and nothing is stacked onto them. In chests and other containers everything is sorted.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `plugin-items` | `true` | Items that carry data of a plugin (Bukkit's persistent data) stay |
+| `movable-plugins` | `["soulcrates", "souleco", "soulharvest", "soulsilk"]` | Plugins whose marked items are ordinary items; the name is the part before the `:` of their data keys |
+| `items` | `[]` | Item types that always stay, e.g. `["minecraft:compass"]`, for items a plugin knows by name or type only |
+
+If items of a plugin no longer sort, and that plugin does not hold them in place, add it to `movable-plugins`.
 
 ## `[feedback]`
 

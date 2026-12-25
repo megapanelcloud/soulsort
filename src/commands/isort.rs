@@ -1,8 +1,6 @@
 //! `/isort`: sorts the inventory now, or turns its automatic sorting on or off.
 
-use soulshale_plugin::{
-    ArgType, Command, Invocation, Owner, Player, Result, Sender, Uuid, scheduler,
-};
+use soulshale_plugin::{ArgType, Command, Invocation, Owner, Player, Result, Uuid, scheduler};
 
 use super::{done, help, player_of, reply, switch};
 use crate::SoulSort;
@@ -72,11 +70,6 @@ fn own(p: &SoulSort, inv: &Invocation<'_>, part: Part) -> Result<()> {
 
 /// The console or an admin sorts somebody's inventory.
 fn other(p: &SoulSort, inv: &Invocation<'_>, part: Part) -> Result<()> {
-    if let Sender::Player(sender) = inv.sender()
-        && !node::has(sender, node::ADMIN)
-    {
-        return reply(&p.0, inv, "error.permission", &[]);
-    }
     let Some(&target) = inv.players("player").first() else {
         return Ok(());
     };
@@ -92,7 +85,10 @@ fn set(name: &str, on: Option<bool>) -> Tree {
 }
 
 pub fn tree(name: &str) -> Tree {
+    // Players without the permission do not get the name looked up: the answer would tell them
+    // who is online and hidden.
     let mut somebody = Command::argument("player", ArgType::Player)
+        .requires(node::ADMIN)
         .executes(|p: &SoulSort, _, inv| done(other(p, inv, Part::Storage)));
     let mut root = Command::literal(name)
         .requires(node::INVENTORY)

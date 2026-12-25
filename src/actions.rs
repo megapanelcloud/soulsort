@@ -61,7 +61,8 @@ pub fn sort(state: &State, ctx: &Ctx<'_>, player: Uuid, place: Place, note: Note
     let loaded = state.loaded();
     let method = &loaded.settings.method;
     let started = Instant::now();
-    let moved = sorting::sort(ctx, place, method, &loaded.categories);
+    let keep = &loaded.settings.keep;
+    let moved = sorting::sort(ctx, place, method, &loaded.categories, keep);
     state.worked(player, started.elapsed());
     feedback(state, ctx, player, moved?, note)
 }
@@ -89,16 +90,19 @@ pub struct Move {
 }
 
 fn move_and_sort(state: &State, ctx: &Ctx<'_>, moving: Move) -> Result<bool> {
+    let loaded = state.loaded();
+    let keep = &loaded.settings.keep;
     let moved = sorting::transfer(
         ctx,
         moving.from,
         moving.to,
         moving.which,
         moving.refuse_shulkers,
+        keep,
     )?;
     if let Some(place) = moving.then_sort {
-        let loaded = state.loaded();
-        sorting::sort(ctx, place, &loaded.settings.method, &loaded.categories)?;
+        let method = &loaded.settings.method;
+        sorting::sort(ctx, place, method, &loaded.categories, keep)?;
     }
     Ok(moved)
 }

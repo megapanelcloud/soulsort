@@ -25,6 +25,8 @@ rules, its category files and its hotkeys.
 - **Your order**: category files decide what comes first; the method is a line in the config.
 - **Careful with items**: stacks merge only when they are identical, data included, and never beyond their
   stack size. Every result is checked against what was there before it is written.
+- **Leaves held items alone**: an item another plugin marked as its own, a menu compass for example, keeps
+  its slot in your inventory ([`[keep]`](docs/CONFIGURATION.md#keep)).
 
 ![The settings menu](docs/images/settings.png)
 
@@ -33,10 +35,12 @@ rules, its category files and its hotkeys.
 ## Install
 
 1. Use Soulshale `0.1.0-beta.39+mc26.4.1` or newer.
-2. Unpack `soulsort-<version>.soul`: copy `native/<your platform>/libsoulsort.so`, `plugin.toml` and `lang/` to
-   `plugins/soulsort/`. The released package is built for Linux x86_64; build it yourself with
-   `cargo build --release` for other platforms.
+2. Put `soulsort-<version>.soul` into the server's `plugins/` folder, as it is. The released package is built
+   for Linux x86_64; for other platforms build the plugin yourself with `cargo build --release`.
 3. Start the server. `config.toml` and `categories/` appear in `plugins/soulsort/`.
+
+To update, replace the `.soul` file; the folder `plugins/soulsort/` with your settings stays. If you unpacked
+0.1.0 into that folder, delete `plugin.toml`, `libsoulsort.so` and, unless you changed texts, `lang/` there.
 
 No other plugin is needed.
 
@@ -96,9 +100,9 @@ The two clicks beside the window and the left click on a closed chest start turn
 ## Settings
 
 `plugins/soulsort/config.toml` explains itself; [docs/CONFIGURATION.md](docs/CONFIGURATION.md) has the details,
-also on the category files. Texts are in `plugins/soulsort/lang/` (English and German) and can be changed there;
-players see them in their game's language, and they may hold placeholders of other plugins. Keep a copy:
-installing an update replaces the folder.
+also on the category files. To change texts, copy `lang/en_us.json` or `lang/de_de.json` out of the package
+(it is a zip file) into `plugins/soulsort/lang/` and edit it there; players see the texts in their game's
+language, and they may hold placeholders of other plugins.
 
 Sorting and moving cost server time, so each player has one lock for all of their triggers (clicks, closing and
 opening, `/isort`): `hotkeys.cooldown`, 200 ms by default, and ten times as long as their last sort or move
@@ -128,8 +132,9 @@ Both are empty for players who are not online.
 
 Hoppers, droppers and dispensers are left alone by automatic sorting because their slot order can run a machine.
 
-- **Protections** are asked before anything changes: Soulshale's protection service and, if installed,
-  [LockBlock](https://github.com/megapanelcloud/lockblock). Spectators and players in adventure mode never sort.
+- **Protections** are asked before anything changes: Soulshale's protection service, for chest minecarts and
+  boats where they are, and, for blocks, [LockBlock](https://github.com/megapanelcloud/lockblock) if installed.
+  Spectators and players in adventure mode never sort.
 - **Shops** of [SoulMarket](https://github.com/megapanelcloud/soulmarket): a left click does not sort their
   chest. Whoever can open the chest sorts it like any other.
 - A container is read, sorted and written in one step on the thread that owns it, so a hopper or a second player
