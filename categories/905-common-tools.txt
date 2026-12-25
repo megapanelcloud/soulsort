@@ -1,0 +1,6 @@
+# Based on the category file 905-common-tools of ChestSort by mfnalex (GPL-3.0).
+sticky=true
+*_pickaxe
+*_axe
+*_shovel
+*_hoe

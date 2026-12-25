@@ -1,0 +1,30 @@
+SoulSort
+Copyright (c) 2026 the SoulSort authors
+Licensed under the GNU General Public License, version 3 (see LICENSE).
+
+ChestSort
+---------
+SoulSort is a port of ChestSort (https://github.com/mfnalex/ChestSort) by mfnalex and JEFF Media GbR,
+licensed under the GNU General Public License, version 3: LICENSE.
+
+The sorting method, the hotkeys and the choice of features come from ChestSort 14.2.0 (commit
+bc3aa7356976a01b397d605cf1fe8563aefd37b0); the files in categories/ are based on ChestSort's category
+files. The program itself is written anew in Rust. SoulSort is not an official version of ChestSort;
+please report its problems to SoulSort, not to ChestSort.
+
+Soulshale
+---------
+The compiled plugin contains the plugin SDK of Soulshale (the crates soulshale-plugin, soulshale-abi
+and soulshale-keys, https://github.com/hthoene/soulshale), unmodified:
+
+  Soulshale
+  Copyright 2026 Hannes Thöne
+  Licensed under the Apache License, Version 2.0: LICENSES/Apache-2.0.txt
+
+SoulSort works with LockBlock, SoulMarket and soulshale-placeholders through the services, events and
+block data of the server; it contains no code of them.
+
+Minecraft
+---------
+Minecraft is a trademark of Mojang AB. SoulSort is not an official Minecraft product and is not
+approved by, associated with or endorsed by Mojang or Microsoft.

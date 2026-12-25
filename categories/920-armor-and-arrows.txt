@@ -1,0 +1,11 @@
+# Based on the category file 920-armor-and-arrows of ChestSort by mfnalex (GPL-3.0).
+sticky=false
+turtle_helmet
+arrow
+*_helmet
+*_chestplate
+*_leggings
+*_boots
+spectral_arrow
+tipped_arrow
+totem_of_undying

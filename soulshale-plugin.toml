@@ -1,0 +1,6 @@
+#:schema https://soulshale.org/schemas/soulshale-plugin-1.json
+format = 1
+name = "SoulSort"
+description = "Tidy chests by themselves: chests, barrels, shulker boxes and inventories are sorted automatically or with one click. A native port of ChestSort."
+image = "docs/images/icon.png"
+category = "utilities"

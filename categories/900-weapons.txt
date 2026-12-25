@@ -1,0 +1,10 @@
+# Based on the category file 900-weapons of ChestSort by mfnalex (GPL-3.0).
+sticky=true
+crossbow
+bow
+*_sword
+trident
+shield
+# Items newer than the original list.
+mace
+*_spear

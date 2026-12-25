@@ -1,0 +1,15 @@
+# The package description the server reads before it loads the library.
+id = "soulsort"
+name = "SoulSort"
+version = "0.1.0"
+# Plugin API version the plugin needs.
+api = "1.0"
+# Base name of the library: libsoulsort.so, soulsort.dll, libsoulsort.dylib
+library = "soulsort"
+threading = "concurrent"
+soft-depends = ["lockblock", "soulmarket", "soulshale-placeholders", "soulshale-perms"]
+uses = ["files"]
+# No repeating timers: everything happens when somebody does something.
+sleep-safe = true
+authors = ["MegaPanel"]
+description = "Sorts chests, barrels, shulker boxes and inventories. A native port of ChestSort (GPL-3.0, mfnalex)."

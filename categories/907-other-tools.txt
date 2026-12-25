@@ -1,0 +1,14 @@
+# Based on the category file 907-other-tools of ChestSort by mfnalex (GPL-3.0).
+sticky=false
+flint_and_steel
+fishing_rod
+compass
+clock
+shears
+lead
+# Items newer than the original list.
+brush
+spyglass
+recovery_compass
+bundle
+*_bundle

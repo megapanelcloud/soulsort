@@ -1,0 +1,52 @@
+# SoulSort. Read again with /sort reload.
+config-version = 1
+
+[automatic]
+# Players may turn on sorting of chests, barrels, shulker boxes and ender chests.
+containers = true
+# Players may turn on sorting of their own inventory (not the hotbar) when they close it.
+inventory = true
+# What a new player starts with. Automatic sorting rearranges what players have put in order
+# by hand, so it starts off; players turn it on in /sort.
+containers-by-default = false
+inventory-by-default = false
+# When a container is sorted: "close", "open" or "both".
+when = "close"
+# Tell a player once per visit how to turn automatic sorting on.
+hint = true
+
+[hotkeys]
+# Clicks that sort at once. Players turn each of them on or off in /sort.
+enabled = true
+# Milliseconds between two sorts by hotkey of one player.
+cooldown = 200
+middle-click = true
+shift-click = true
+double-click = true
+shift-right-click = true
+
+[transfer]
+# Clicking beside an open container moves items: left fills it, right empties it; once moves
+# what the other side already holds, twice moves everything. The hotbar stays where it is.
+enabled = true
+fill-by-default = false
+empty-by-default = false
+
+[left-click]
+# Left-clicking a chest, barrel or shulker box sorts it without opening it.
+enabled = true
+on-by-default = false
+
+[sorting]
+# Which parts of an item decide the order, first part first:
+# category, keepCategoryOrder, itemsFirst, blocksFirst, tier, name, color, customName, lore
+method = "category,itemsFirst,name,color,customName"
+# Worlds without automatic sorting and left-click sorting, e.g. ["world_nether"] or
+# ["minecraft:the_nether"].
+disabled-worlds = []
+
+[feedback]
+# A short text above the hotbar after a hotkey or a command.
+action-bar = true
+# A quiet page-turning sound after a container was sorted.
+sound = true

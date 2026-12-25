@@ -1,0 +1,3 @@
+# Based on the category file 981-corals of ChestSort by mfnalex (GPL-3.0).
+sticky=false
+*_coral* # This should get everything related to corals!

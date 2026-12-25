@@ -1,0 +1,31 @@
+# Based on the category file 950-redstone of ChestSort by mfnalex (GPL-3.0).
+sticky=false
+dispenser
+note_block
+sticky_piston
+piston
+tnt
+lever
+*_pressure_plate
+redstone
+*_button
+redstone_lamp
+redstone_torch
+tripwire_hook
+trapped_chest
+daylight_detector
+redstone_block
+redstone_ore
+hopper
+dropper
+iron_trapdoor
+observer
+iron_door
+repeater
+comparator
+# Items newer than the original list.
+target
+calibrated_sculk_sensor
+sculk_sensor
+crafter
+copper_bulb
